@@ -6020,8 +6020,14 @@ function applyEaSyncPayload(db: any, acc: any, deals: any[], moneyFlows: any[], 
 
   // 3. Update account balance/equity from the authoritative MT5 payload
   if (account && typeof account === 'object') {
-    if (account.balance !== undefined) acc.currentBalance = parseFloat(account.balance) || acc.currentBalance;
-    if (account.equity !== undefined) acc.equity = parseFloat(account.equity) || acc.equity;
+    if (account.balance !== undefined && account.balance !== null) {
+      const parsedBalance = Number(account.balance);
+      if (Number.isFinite(parsedBalance)) acc.currentBalance = parsedBalance;
+    }
+    if (account.equity !== undefined && account.equity !== null) {
+      const parsedEquity = Number(account.equity);
+      if (Number.isFinite(parsedEquity)) acc.equity = parsedEquity;
+    }
     if (account.currency !== undefined && account.currency) acc.currency = String(account.currency);
   }
 
@@ -6199,9 +6205,9 @@ app.get('/api/mt5/:accountId/status', async (req, res) => {
     lastHeartbeatAt: account.lastHeartbeatAt || null,
     lastDealId: account.eaLastDealId || 0,
     syncTradeCount: account.eaSyncTradeCount || 0,
-    startingBalance: account.startingBalance || 0,
-    currentBalance: account.currentBalance || 0,
-    equity: account.equity || 0,
+    startingBalance: account.startingBalance ?? 0,
+    currentBalance: account.currentBalance ?? 0,
+    equity: account.equity ?? 0,
     terminalLogin: account.eaTerminalLogin || account.mt5Login || null,
     terminalServer: account.eaTerminalServer || account.mt5Server || null,
     openPositions,
@@ -7280,9 +7286,15 @@ app.post('/api/ai/mentor', async (req, res) => {
     return t.accountId === accountId;
   });
 
-  const startingBal = parseFloat(targetAcc?.startingBalance || targetAcc?.starting_balance || 0);
-  const currentBal = parseFloat(targetAcc?.currentBalance || targetAcc?.current_balance || targetAcc?.balance || startingBal);
-  const equityBal = parseFloat(targetAcc?.equity || currentBal);
+  const startingBal = Number(targetAcc?.startingBalance ?? targetAcc?.starting_balance ?? 0) || 0;
+  const rawCurrentBal = targetAcc?.currentBalance ?? targetAcc?.current_balance ?? targetAcc?.balance;
+  const currentBal = rawCurrentBal !== undefined && rawCurrentBal !== null && Number.isFinite(Number(rawCurrentBal))
+    ? Number(rawCurrentBal)
+    : startingBal;
+  const rawEquityBal = targetAcc?.equity;
+  const equityBal = rawEquityBal !== undefined && rawEquityBal !== null && Number.isFinite(Number(rawEquityBal))
+    ? Number(rawEquityBal)
+    : currentBal;
   const netPnLVal = (currentBal - startingBal).toFixed(2);
   const drawdownPctVal = startingBal > 0 && currentBal < startingBal
     ? (((startingBal - currentBal) / startingBal) * 100).toFixed(2)

@@ -370,7 +370,7 @@ export default function MT5Automation({ account, authFetch, onRefresh }: MT5Auto
         } else if (isFirstPoll && (
           (data.syncTradeCount > 0 && !(account as any).eaSyncTradeCount) ||
           (data.status === 'Connected' && (account as any).connectionStatus !== 'Connected') ||
-          (data.currentBalance && data.currentBalance !== account.currentBalance)
+          (data.currentBalance !== undefined && data.currentBalance !== null && data.currentBalance !== account.currentBalance)
         )) {
           onRefresh();
         }
